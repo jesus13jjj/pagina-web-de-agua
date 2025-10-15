@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login - Plataforma AguaComunidad</title>
-  <link href="index.css" rel="stylesheet" type="text/css" >
+  <link href="index.css" rel="stylesheet" type="text/css">
 </head>
 <body>
   <div class="login-container">
@@ -18,12 +18,13 @@
         <li>✔ Participa en decisiones</li>
       </ul>
       <small>© 2025 AguaComunidad</small>
-    </div>
+    </div> 
 
     <!-- Formulario de login -->
     <div class="login-form">
       <h1>Iniciar sesión</h1>
       <p>Accede con tu cuenta para gestionar el agua en tu comunidad</p>
+
       <form id="loginForm">
         <label for="identifier">Correo electrónico o teléfono</label>
         <input type="text" id="identifier" placeholder="ejemplo@correo.com" required>
@@ -31,41 +32,71 @@
         <label for="password">Contraseña</label>
         <input type="password" id="password" placeholder="Tu contraseña" required>
 
-        <label for="role">Entrar como</label>
-        <select id="role">
-          <option value="miembro">Miembro comunitario</option>
-          <option value="admin">Administrador</option>
-        </select>
-
+        <!--  Eliminado el selector de rol -->
         <button type="submit">Iniciar sesión</button>
       </form>
 
       <div class="extra">
-        <p>o inicia con:</p>
-        <div class="social-buttons">
-          <button>Google</button>
-          <button>Facebook</button>
-        </div>
-        <p>¿No tienes cuenta? <a href="#">Regístrate</a></p>
+        <p><a href="#" id="forgotPass">¿Olvidaste tu contraseña?</a></p>
+        <p>¿No tienes cuenta? <a href="#" id="openRegister">Regístrate</a></p>
       </div>
     </div>
   </div>
 
   <script>
-    const form = document.getElementById("loginForm");
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const identifier = document.getElementById("identifier").value;
-      const password = document.getElementById("password").value;
-      const role = document.getElementById("role").value;
-      
-      if(identifier && password){
-        alert(`Bienvenido ${identifier} como ${role}`);
-        // Aquí iría fetch('/api/login', {method:'POST', body:...})
-      } else {
-        alert("Completa todos los campos");
-      }
+  const API = 'http://localhost:3001';
+
+  // LOGIN
+  document.getElementById("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const identifier = document.getElementById("identifier").value.trim();
+    const password   = document.getElementById("password").value;
+    if (!identifier || !password) return alert("Completa todos los campos");
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emailOrPhone: identifier, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.error || 'Credenciales inválidas');
+
+      localStorage.setItem('token', data.token);
+      window.location.href = 'panel.html';
+    } catch (err) {
+      console.error(err);
+      alert('No se pudo conectar con el servidor');
+    }
+  });
+
+  // REGISTRO (por defecto el backend asigna "miembro")
+  document.getElementById("openRegister").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const email = prompt('Correo:'); if (!email) return;
+    const password = prompt('Contraseña:'); if (!password) return;
+    const full_name = prompt('Nombre (opcional):') || '';
+
+    const res = await fetch(`${API}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // 🔹 No enviamos "role": el backend decide (mapRole() -> miembro por defecto)
+      body: JSON.stringify({ email, password, full_name })
     });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || 'No se pudo registrar');
+    alert('Usuario creado. Ahora inicia sesión.');
+  });
+
+  // OLVIDÉ MI CONTRASEÑA (placeholder)
+  document.getElementById("forgotPass").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const email = prompt("Introduce tu correo para recuperar la contraseña:");
+    if (!email) return;
+    alert(`Se enviará un enlace de recuperación a ${email}`);
+    // Aquí puedes llamar a `${API}/auth/forgot` si ya lo implementaste
+  });
   </script>
 </body>
 </html>
+ 

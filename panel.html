@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Panel - AguaComunidad</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    body{font-family:Arial, sans-serif; margin:0; background:#f5f7fa}
+    .wrap{max-width:960px; margin:40px auto; padding:0 16px}
+    .card{background:#fff; border-radius:12px; padding:20px; box-shadow:0 6px 18px rgba(0,0,0,.08)}
+    .row{display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+    .muted{color:#666}
+    button{padding:10px 14px; border:none; border-radius:8px; background:#0288d1; color:#fff; cursor:pointer}
+    button.secondary{background:#e53935}
+    pre{background:#0b1020; color:#e6f1ff; padding:12px; border-radius:8px; overflow:auto}
+
+    .section{display:none; margin-top:16px; padding:14px; border-radius:10px}
+    .admin-sec{background:#fdecea; color:#7f1d1d}
+    .member-sec{background:#e0f7fa; color:#064e3b}
+    .chip{display:inline-block; font-size:12px; padding:4px 10px; border-radius:999px; margin-left:8px; font-weight:600}
+    .chip.admin{background:#fdecea; color:#b71c1c}
+    .chip.miembro{background:#e8f4fd; color:#0d47a1}
+    .chip.moderador{background:#fff7ed; color:#a24d00}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row">
+        <div>
+          <h2 id="title" style="margin:0">Panel de AguaComunidad</h2>
+          <div id="subtitle" class="muted">Sesión actual</div>
+        </div>
+        <div>
+          <button id="logout" class="secondary">Cerrar sesión</button>
+        </div>
+      </div>
+      <hr>
+
+      <pre id="info">Cargando usuario...</pre>
+
+      <!-- Secciones por rol -->
+      <div id="adminSection" class="section admin-sec">
+        <h3>🔑 Panel de administración</h3>
+        <p>Acciones para administradores: gestionar usuarios, revisar reportes globales, configuración.</p>
+      </div>
+
+      <div id="memberSection" class="section member-sec">
+        <h3>👤 Área de miembro</h3>
+        <p>Accede a tus incidencias, sensores asignados y participación comunitaria.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API   = 'http://localhost:3001';
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+      alert('Debes iniciar sesión primero');
+      location.href = 'index.html';
+    } else {
+      fetch(`${API}/auth/me`, { headers: { Authorization: 'Bearer ' + token }})
+        .then(r => r.json())
+        .then(data => {
+          if (data.error) {
+            alert('Sesión inválida o expirada. Inicia sesión de nuevo.');
+            localStorage.removeItem('token');
+            location.href = 'index.html';
+            return;
+          }
+
+          // Mostrar JSON crudo
+          document.getElementById('info').textContent = JSON.stringify(data, null, 2);
+
+          const u = data.user; // { id, email, full_name, role_id, role_name }
+
+          // Título con badge de rol
+          const chipClass = u.role_name === 'administrador' ? 'admin'
+                           : u.role_name === 'moderador' ? 'moderador' : 'miembro';
+          document.getElementById('subtitle').innerHTML =
+            `${u.full_name || u.email} <span class="chip ${chipClass}">${u.role_name}</span>`;
+
+          // Mostrar sección por rol
+          if (u.role_name === 'administrador') {
+            document.getElementById('adminSection').style.display = 'block';
+          } else {
+            document.getElementById('memberSection').style.display = 'block';
+          }
+        })
+        .catch(() => alert('No se pudo conectar al servidor'));
+    }
+
+    document.getElementById('logout').onclick = () => {
+      localStorage.removeItem('token');
+      location.href = 'index.html';
+    };
+  </script>
+</body>
+</html>
